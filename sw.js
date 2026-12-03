@@ -1,5 +1,5 @@
 // Deutsch Live service worker: keeps the app itself available offline (Anki export included).
-// It never touches requests to other sites (Soniox, Anthropic): live features always go to the network.
+// It never touches requests to other sites (speech engines, AI providers): live features always go to the network.
 const CACHE = 'deutsch-live-' + (new URL(self.location.href).searchParams.get('v') || '1');
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
@@ -34,9 +34,10 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    // Network first for the page itself, so updates arrive; the cached copy when offline.
+    // Network first for the page itself, so updates arrive; the cached copy when offline. "no-cache" asks the
+    // server every time (instead of the browser's 10-minute copy), so a new version shows up at once.
     e.respondWith(
-      fetch(req)
+      fetch(new Request(req, { cache: 'no-cache' }))
         .then((r) => {
           if (r.ok && r.type === 'basic') {
             const copy = r.clone();
